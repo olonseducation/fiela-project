@@ -1,73 +1,90 @@
-# React + TypeScript + Vite
+﻿# FIELA
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Fun and Interactive English Learning Atlas** adalah aplikasi web pembelajaran bahasa Inggris interaktif. FIELA mengajak pelajar mempelajari kosakata melalui cerita, ilustrasi, latihan, dan permainan, sambil mengikuti perkembangan belajar mereka.
 
-Currently, two official plugins are available:
+## Fitur
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Materi belajar disusun dalam unit bertema dengan kosakata dan cerita berbahasa Inggris serta terjemahan bahasa Indonesia.
+- Latihan interaktif untuk mengulas kosakata dan mengevaluasi pelafalan.
+- Ringkasan skor, bintang, koin, serta progres penyelesaian unit.
+- Progres dan unit yang sedang dipelajari disimpan di browser agar sesi belajar dapat dilanjutkan.
+- Data skor dapat disinkronkan ke Cloud Firestore.
+- Antarmuka dibangun dengan React dan mendukung animasi serta aset audio.
 
-## React Compiler
+## Teknologi
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19 dan TypeScript
+- Vite 8
+- Firebase / Cloud Firestore
+- Motion dan Lucide React
+- ESLint
 
-## Expanding the ESLint configuration
+## Persyaratan
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Node.js versi LTS yang kompatibel dengan Vite 8
+- npm
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Memulai
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+1. Klon repositori dan masuk ke folder proyek.
+2. Pasang dependensi:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+   ```bash
+   npm install
+   ```
+
+3. Jalankan server pengembangan:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Buka alamat lokal yang ditampilkan Vite di terminal.
+
+## Perintah yang tersedia
+
+| Perintah          | Kegunaan                                                   |
+| ----------------- | ---------------------------------------------------------- |
+| `npm run dev`     | Menjalankan server pengembangan                            |
+| `npm run build`   | Memeriksa TypeScript dan membuat build produksi di `dist/` |
+| `npm run preview` | Menyajikan build produksi secara lokal                     |
+| `npm run lint`    | Menjalankan ESLint                                         |
+
+## Struktur proyek
+
+```text
+src/
+├── components/   # Halaman dan komponen antarmuka
+├── data/         # Konten unit dan materi belajar
+├── imports/      # Aset visual yang digunakan aplikasi
+├── styles/       # Gaya global dan tema
+├── types/        # Definisi tipe TypeScript
+├── utils/        # Pengaturan audio dan utilitas pendukung
+├── App.tsx       # Alur utama aplikasi dan pengelolaan progres
+└── firebase.ts   # Inisialisasi Firebase dan Firestore
+public/           # Ikon, manifest, dan aset statis
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Penyimpanan progres
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Informasi progres belajar disimpan di `localStorage` browser, termasuk unit yang selesai, skor, dan posisi belajar terakhir. Saat terdapat skor, aplikasi juga mengirim atau memperbarui data pemain di koleksi Firestore `pelaut_fiela`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Konfigurasi Firebase saat ini berada di `src/firebase.ts`. Untuk penggunaan di lingkungan lain, gunakan konfigurasi Firebase milik proyek yang sesuai dan kelola nilai konfigurasi melalui environment variables serta pengaturan hosting. Pastikan aturan keamanan Firestore membatasi akses sesuai kebutuhan aplikasi.
+
+## Konten pembelajaran
+
+Data unit utama berada di `src/data/unit.ts`. Komponen halaman belajar disimpan di `src/components/`, sedangkan utilitas audio dan pengelompokan kosakata berada di `src/utils/`.
+
+## Build produksi
+
+Buat build produksi dengan:
+
+```bash
+npm run build
 ```
+
+Hasil build tersedia di folder `dist/` dan dapat diterbitkan melalui layanan hosting statis yang mendukung aplikasi single-page.
+
+---
+
+Dikembangkan sebagai bagian dari proyek OLONS Education.
