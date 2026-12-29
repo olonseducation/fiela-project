@@ -720,7 +720,7 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
                     </strong> Atlas Coins to unlock!
                   </span>
                 </div>
-                <span className="text-center text-amber-800/80 text-sm font-bold uppercase tracking-widest">Or use a secret code</span>
+                <span className="text-center text-amber-800/80 text-sm font-bold uppercase tracking-widest">Or use a teacher/manager shortcut code</span>
               </div>
             </DialogDescription>
           </DialogHeader>
@@ -732,7 +732,7 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
                   value={passwordInput} 
                   onChange={(e) => setPasswordInput(e.target.value)} 
                   onKeyPress={(e) => e.key === 'Enter' && handlePasswordSubmit()} 
-                  placeholder="Enter secret code" 
+                  placeholder="Enter shortcut code"
                   className="w-full px-4 py-3 pr-12 border-2 border-amber-700/30 rounded-xl focus:outline-none focus:border-amber-700 bg-white text-amber-950 font-[Nunito] tracking-wider text-lg shadow-inner" 
                 />
                 <button 

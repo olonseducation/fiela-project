@@ -1,0 +1,64 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsExistingDocument() {
+      return request.auth != null
+        && resource.data.owner_uid == request.auth.uid;
+    }
+
+    function ownsRequestedDocument() {
+      return request.auth != null
+        && request.resource.data.owner_uid == request.auth.uid;
+    }
+
+    function hasValidPlayerData(userId) {
+      return request.resource.data.keys().hasAll([
+          'nama_pelaut',
+          'id_perangkat',
+          'owner_uid',
+          'waktu_terakhir_main',
+          'koleksi_skor',
+          'pulau_selesai',
+          'total_koin',
+          'total_bintang',
+          'total_pulau_selesai'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'nama_pelaut',
+          'id_perangkat',
+          'owner_uid',
+          'waktu_terakhir_main',
+          'koleksi_skor',
+          'pulau_selesai',
+          'total_koin',
+          'total_bintang',
+          'total_pulau_selesai'
+        ])
+        && request.resource.data.nama_pelaut is string
+        && request.resource.data.nama_pelaut.size() <= 80
+        && request.resource.data.id_perangkat == userId
+        && request.resource.data.owner_uid == userId
+        && request.resource.data.waktu_terakhir_main is string
+        && request.resource.data.koleksi_skor is map
+        && request.resource.data.pulau_selesai is list
+        && request.resource.data.total_koin is int
+        && request.resource.data.total_bintang is int
+        && request.resource.data.total_pulau_selesai is int;
+    }
+
+    match /pelaut_fiela/{documentId} {
+      allow get: if ownsExistingDocument();
+      allow list, delete: if false;
+      allow create: if ownsRequestedDocument()
+        && hasValidPlayerData(request.auth.uid);
+      allow update: if ownsExistingDocument()
+        && ownsRequestedDocument()
+        && hasValidPlayerData(request.auth.uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

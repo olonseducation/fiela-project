@@ -11,7 +11,8 @@ import { MiniGamePage, type WrongAnswer } from './components/MiniGamePage';
 import { RewardPage } from './components/RewardPage';
 import { CompletionPage } from './components/CompletionPage';
 import { MenuDrawer } from './components/MenuDrawer';
-import { db } from './firebase';
+import { auth, db, ensureAnonymousUser } from './firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 
 const STORAGE_KEY_COMPLETED = 'vocabulary-app-completed-units';
@@ -20,7 +21,6 @@ const STORAGE_KEY_CURRENT_PAGE = 'vocabulary-app-current-page';
 const STORAGE_KEY_WELCOME_SEEN = 'vocabulary-app-welcome-seen';
 const STORAGE_KEY_PASSWORD_UNLOCKED = 'vocabulary-app-password-unlocked';
 const STORAGE_KEY_UNIT_SCORES = 'vocabulary-app-unit-scores';
-const STORAGE_KEY_DEVICE_ID = 'vocabulary-app-device-id';
 
 export interface UnitScore {
   unitId: number;
@@ -39,6 +39,7 @@ export default function App() {
   const [showCompletion, setShowCompletion] = useState(false);
   const [unitScores, setUnitScores] = useState<Record<number, UnitScore>>({});
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [firebaseUid, setFirebaseUid] = useState<string | null>(null);
   
   const [gameResults, setGameResults] = useState<{ wrongAnswers: WrongAnswer[], score: number, total: number, pronunciationScore: number }>({
     wrongAnswers: [],
@@ -47,6 +48,28 @@ export default function App() {
     pronunciationScore: 0
   });
 
+  useEffect(() => {
+    let isActive = true;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setFirebaseUid(user.uid);
+        return;
+      }
+
+      void ensureAnonymousUser()
+        .then((anonymousUser) => {
+          if (isActive) setFirebaseUid(anonymousUser.uid);
+        })
+        .catch((error) => {
+          console.error('Firebase anonymous sign-in failed:', error);
+        });
+    });
+
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
+  }, []);
   // Load progress from localStorage on mount
   useEffect(() => {
     try {
@@ -93,17 +116,12 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_UNIT_SCORES, JSON.stringify(unitScores));
+      if (!firebaseUid) return;
       
       const namaPelaut = localStorage.getItem('fiela_player_name') || 'Pelaut_Anonim';
       
-      let shortId = localStorage.getItem(STORAGE_KEY_DEVICE_ID);
-      if (!shortId) {
-        shortId = Math.random().toString(36).substr(2, 5); 
-        localStorage.setItem(STORAGE_KEY_DEVICE_ID, shortId);
-      }
-
-      const safeName = namaPelaut.trim().replace(/[^a-zA-Z0-9]/g, '_'); 
-      const documentId = `${safeName}_${shortId}`;
+      const safeName = namaPelaut.trim().replace(/[^a-zA-Z0-9]/g, '_');
+      const documentId = `${safeName}_${firebaseUid}`;
 
       // Hitung kekayaan saat ini untuk dikirim ke Firebase
       let calculatedTotalCoins = 0;
@@ -133,7 +151,8 @@ export default function App() {
         const sailorRef = doc(db, "pelaut_fiela", documentId);
         setDoc(sailorRef, {
           nama_pelaut: namaPelaut, 
-          id_perangkat: documentId,
+          id_perangkat: firebaseUid,
+          owner_uid: firebaseUid,
           waktu_terakhir_main: new Date().toISOString(),
           koleksi_skor: unitScores,
           pulau_selesai: Array.from(completedUnits),
@@ -142,13 +161,13 @@ export default function App() {
           total_bintang: calculatedTotalStars,
           total_pulau_selesai: completedUnits.size
         }, { merge: true }) 
-        .then(() => console.log(`Data Kapten ${namaPelaut} berhasil berlayar ke awan! ☁️`))
+        .then(() => console.log('Learning progress synced to Firestore.'))
         .catch(err => console.error("Badai! Gagal mengirim ke awan:", err));
       }
     } catch (error) {
       console.error('Error saving unit scores:', error);
     }
-  }, [unitScores, completedUnits]); 
+  }, [unitScores, completedUnits, firebaseUid]);
 
   useEffect(() => {
     try {

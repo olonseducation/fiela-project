@@ -1,9 +1,8 @@
-// Mengimpor mesin inti Firebase
 import { initializeApp } from 'firebase/app';
-// Mengimpor mesin Database Firestore
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { getAuth, signInAnonymously, type User } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-// ⚠️ GANTI BAGIAN INI DENGAN KODE DARI FIREBASE CONSOLE MILIKMU ⚠️
 const firebaseConfig = {
   apiKey: "AIzaSyAPhiBykPMlIwGIE3Nc2c9e-FAniGKIJ-8",
   authDomain: "fiela-database.firebaseapp.com",
@@ -13,8 +12,33 @@ const firebaseConfig = {
   appId: "1:60789783689:web:09bdeeed933f9e7aa7da58"
 };
 
-// Menyalakan mesin Firebase di kapal FIELA
 const app = initializeApp(firebaseConfig);
+const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
 
-// Membuka brankas Firestore dan mengekspornya agar bisa dipakai oleh file lain (seperti App.tsx)
+if (appCheckSiteKey) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
+    isTokenAutoRefreshEnabled: true
+  });
+} else if (import.meta.env.PROD) {
+  console.warn('Firebase App Check is not initialized. Set VITE_FIREBASE_APPCHECK_SITE_KEY before building for production.');
+}
+
+export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+let anonymousUserPromise: Promise<User> | null = null;
+
+export function ensureAnonymousUser(): Promise<User> {
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+
+  if (!anonymousUserPromise) {
+    anonymousUserPromise = signInAnonymously(auth)
+      .then(({ user }) => user)
+      .finally(() => {
+        anonymousUserPromise = null;
+      });
+  }
+
+  return anonymousUserPromise;
+}
