@@ -542,14 +542,14 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange, isTeacher, t
                         onClick={toggleFullscreen}
                         disabled={!isFullscreenSupported}
                         variant="ghost"
-                        aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                        title={!isFullscreenSupported ? 'Fullscreen is not supported by this browser' : undefined}
+                        aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+                        title={!isFullscreenSupported ? 'Full screen is not supported by this browser' : undefined}
                         className="w-full justify-start text-left font-[Nunito] font-bold text-base py-6 px-4 hover:bg-amber-100 text-amber-950 border-2 border-transparent hover:border-amber-200/40 rounded-xl bg-white/60 shadow-sm disabled:opacity-50"
                       >
                         {isFullscreen ? <Minimize2 className="mr-3 h-5 w-5 text-amber-700 shrink-0" /> : <Maximize2 className="mr-3 h-5 w-5 text-amber-700 shrink-0" />}
                         {isFullscreen
-                          ? (showTranslation ? 'Keluar layar penuh' : 'Exit Fullscreen')
-                          : (showTranslation ? 'Layar penuh' : 'Fullscreen')}
+                          ? (showTranslation ? 'Keluar Layar Penuh' : 'Exit Full Screen')
+                          : (showTranslation ? 'Layar Penuh' : 'Full Screen')}
                       </Button>
 
                       <div className="bg-amber-100/60 p-4 rounded-xl border-2 border-amber-200/60 shadow-inner mt-6">
