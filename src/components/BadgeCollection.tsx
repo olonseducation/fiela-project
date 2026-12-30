@@ -10,16 +10,18 @@ import { Crown, Trophy, Gem, Target, BookOpen, Lock, Compass, Mic, Map, X,
          // 🏰 U5: Castle
          Shield, Sparkles, Bell, Megaphone
        } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { UnitScore } from '../types';
 
 interface BadgeCollectionProps {
-  unitScores: Record<number, any>; 
+  unitScores: Record<number, UnitScore>;
   totalUnits: number;
   onClose?: () => void; 
 }
 
 interface BadgeInfo {
   id: string;
-  icon: any;
+  icon: LucideIcon;
   label: string;
   color: string;
   bgColor: string;
@@ -83,8 +85,8 @@ const ATLAS_TREASURES: BadgeInfo[] = [
 export function BadgeCollection({ unitScores, totalUnits, onClose }: BadgeCollectionProps) {
   const completedCount = Object.keys(unitScores).length;
   
-  const scores = Object.values(unitScores).map((catatan: any) => catatan.percentage || 0);
-  const pronunScores = Object.values(unitScores).map((catatan: any) => catatan.pronunciationScore || 0);
+  const scores = Object.values(unitScores).map((catatan) => catatan.percentage || 0);
+  const pronunScores = Object.values(unitScores).map((catatan) => catatan.pronunciationScore || 0);
   
   const totalQuizScore = scores.reduce((sum, s) => sum + s, 0);
   const totalVoiceScore = pronunScores.reduce((sum, s) => sum + s, 0);
@@ -92,13 +94,13 @@ export function BadgeCollection({ unitScores, totalUnits, onClose }: BadgeCollec
   const maxPossibleScore = totalUnits * 200; 
 
   const highestPronunScore = pronunScores.length > 0 ? Math.max(...pronunScores) : 0;
-  const totalWordsLearned = Object.values(unitScores).reduce((sum, catatan: any) => sum + (catatan.score || 0), 0);
+  const totalWordsLearned = Object.values(unitScores).reduce((sum, catatan) => sum + (catatan.score || 0), 0);
   const avgQuizScore = completedCount > 0 ? Math.round(totalQuizScore / completedCount) : 0;
 
   // 🔮 STATE BRANKAS EMAS LENCANA (SISTEM SEKALI SAPU - INDEPENDEN IF)
   const earnedIds = new Set<string>();
 
-  Object.entries(unitScores).forEach(([unitKey, catatan]: [string, any]) => {
+  Object.entries(unitScores).forEach(([unitKey, catatan]) => {
     const u = parseInt(unitKey);
     const quiz = Math.round(catatan.percentage || 0);
     const voice = Math.round(catatan.pronunciationScore || 0);
@@ -135,7 +137,7 @@ export function BadgeCollection({ unitScores, totalUnits, onClose }: BadgeCollec
       <div className="absolute inset-0 opacity-[0.15] pointer-events-none z-0" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' /%3E%3C/filter%3E%3Crect width='40' height='40' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E")` }} />
 
       {/* WADAH SCROLLING */}
-      <div className="relative z-10 w-full h-full overflow-y-auto overflow-x-hidden p-5 sm:p-6 md:p-8 flex flex-col md:flex-row items-start">
+      <div className="relative z-10 w-full h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y p-5 sm:p-6 md:p-8 flex flex-col md:flex-row items-start">
         
         {/* KOLOM KIRI: INFO & STATISTIK */}
         <div className="w-full md:w-[40%] lg:w-[35%] flex flex-col gap-5 relative z-10 md:sticky md:top-0 h-fit md:pr-6 lg:pr-8 pt-2 md:pt-0">

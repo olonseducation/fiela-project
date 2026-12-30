@@ -2,25 +2,37 @@ import fielaLogo from '../imports/mascot_fiela_logo_transparent.webp'
 import olonseducationlogo from '../imports/olons-education-logo.webp'
 import { useState, useEffect } from 'react';
 import { PrivacyModal } from './PrivacyModal';
+import { TermsModal } from './TermsModal';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, Info, Sparkles, BookOpen, Mail, Music, Volume2, VolumeX, ArrowLeft, Mic, Gamepad2, Award, Route, ShieldCheck } from 'lucide-react';
+import { Menu, X, Info, Sparkles, BookOpen, ScrollText, Mail, Music, Volume2, VolumeX, ArrowLeft, Mic, Gamepad2, Award, Route, ShieldCheck, KeyRound, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { soundEffects } from '../utils/soundEffects';
 import { backgroundMusic } from '../utils/backgroundMusic';
 import flagId from '../imports/id.webp';
 import flagEn from '../imports/en.webp';
+import { TeacherAccessDialog } from './TeacherAccessDialog';
 
 interface MenuDrawerProps {
   pageKey?: string | null;
+  isTeacher: boolean;
+  teacherEmail: string | null;
+  teacherAuthError: string | null;
+  teacherAuthLoading: boolean;
+  onTeacherSignIn: (email: string, password: string) => Promise<void>;
+  onTeacherSignOut: () => Promise<void>;
   onDrawerStateChange?: (isOpen: boolean) => void; // 🔮 TAMBAHAN BARU: Kabel Telegraf
 }
 
-export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawerProps) {
+export function MenuDrawer({ pageKey = 'home', onDrawerStateChange, isTeacher, teacherEmail, teacherAuthError, teacherAuthLoading, onTeacherSignIn, onTeacherSignOut }: MenuDrawerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume] = useState(0.15); 
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
+  const [isTeacherAccessOpen, setIsTeacherAccessOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement));
+  const isFullscreenSupported = Boolean(document.documentElement.requestFullscreen) && document.fullscreenEnabled !== false;
   
   // 🔮 SAKELAR BILINGUAL
   const [showTranslation, setShowTranslation] = useState(false);
@@ -33,7 +45,8 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawer
       if (typeof backgroundMusic.setVolume === 'function') {
         backgroundMusic.setVolume(newState ? 0 : volume);
       } else {
-        newState ? backgroundMusic.stop() : backgroundMusic.play(0);
+        if (newState) backgroundMusic.stop();
+        else backgroundMusic.play(0);
       }
     } catch (e) {
       console.warn(e);
@@ -46,12 +59,25 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawer
     setShowTranslation(!showTranslation);
   };
 
+  const toggleFullscreen = async () => {
+    if (!isFullscreenSupported) return;
+
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (error) {
+      console.warn('Fullscreen could not be changed:', error);
+    }
+  };
+
   useEffect(() => {
     const isHomepage = pageKey === 'home';
 
     if (isHomepage) {
       try {
         backgroundMusic.play(0);
+        // Keep the visible music control in sync with the external player on route changes.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsMuted(false); 
       } catch (e) {
         console.warn("BGM Start Error:", e);
@@ -79,10 +105,42 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawer
     } else {
       try {
         backgroundMusic.stop();
-      } catch (e) {}
+      } catch (error) {
+        console.warn('BGM Stop Error:', error);
+      }
       setIsMuted(true);
     }
   }, [pageKey]); 
+
+  useEffect(() => {
+    const syncFullscreenState = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', syncFullscreenState);
+
+    return () => document.removeEventListener('fullscreenchange', syncFullscreenState);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
+    const previousBodyPaddingRight = document.body.style.paddingRight;
+    const viewportWidthBeforeLock = document.documentElement.clientWidth;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    const viewportWidthAfterLock = document.documentElement.clientWidth;
+    const removedGutterWidth = viewportWidthAfterLock - viewportWidthBeforeLock;
+    if (removedGutterWidth > 0) {
+      const currentPaddingRight = Number.parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+      document.body.style.paddingRight = `${currentPaddingRight + removedGutterWidth}px`;
+    }
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
+      document.body.style.paddingRight = previousBodyPaddingRight;
+    };
+  }, [isOpen]);
 
   const closeDrawer = () => {
     setIsOpen(false);
@@ -285,8 +343,8 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawer
     { id: "features", icon: Sparkles, enLabel: "Features", idLabel: "Fitur" },
     { id: "path", icon: Route, enLabel: "Journey Path", idLabel: "Jalur Perjalanan" },
     { id: "notes", icon: BookOpen, enLabel: "Explorer's Notes", idLabel: "Catatan Penjelajah" },
-    { id: "contact", icon: Mail, enLabel: "Developer Contact", idLabel: "Kontak Pengembang" },
   ];
+  const contactItem = { id: "contact", icon: Mail, enLabel: "Developer Contact", idLabel: "Kontak Pengembang" };
 
   return (
     <>
@@ -368,7 +426,7 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawer
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 220 }}
               // 🔮 UBAH DI SINI: w-full sm:w-[420px] diganti menjadi w-[85vw] max-w-[420px]
-              className="fixed top-0 right-0 h-full w-[85vw] max-w-[420px] bg-[#faf6f1] shadow-2xl border-l-4 border-amber-900/20 z-[101] overflow-y-auto"
+              className="fixed top-0 right-0 h-full w-[85vw] max-w-[420px] bg-[#faf6f1] shadow-2xl border-l-4 border-amber-900/20 z-[101] overflow-y-auto overscroll-contain touch-pan-y"
             >
               <div className="p-6">
                 
@@ -443,6 +501,57 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawer
                         {showTranslation ? "Kebijakan Privasi" : "Privacy Policy"}
                       </Button>
 
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-start text-left font-[Nunito] font-bold text-base py-6 px-4 hover:bg-amber-100 text-amber-950 border-2 border-transparent hover:border-amber-200/40 rounded-xl bg-white/60 shadow-sm"
+                        onClick={() => {
+                          if (typeof soundEffects.buttonPlay === 'function') soundEffects.buttonPlay();
+                          setIsTermsOpen(true);
+                        }}
+                      >
+                        <ScrollText className="mr-3 h-5 w-5 text-amber-700 shrink-0" />
+                        {showTranslation ? "Ketentuan Penggunaan" : "Terms of Use"}
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-start text-left font-[Nunito] font-bold text-base py-6 px-4 hover:bg-amber-100 text-amber-950 border-2 border-transparent hover:border-amber-200/40 rounded-xl bg-white/60 shadow-sm"
+                        onClick={() => {
+                          if (typeof soundEffects.buttonPlay === 'function') soundEffects.buttonPlay();
+                          setActiveSection(contactItem.id);
+                        }}
+                      >
+                        <contactItem.icon className="mr-3 h-5 w-5 text-amber-700 shrink-0" />
+                        {showTranslation ? contactItem.idLabel : contactItem.enLabel}
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-start text-left font-[Nunito] font-bold text-base py-6 px-4 hover:bg-amber-100 text-amber-950 border-2 border-transparent hover:border-amber-200/40 rounded-xl bg-white/60 shadow-sm"
+                        onClick={() => {
+                          if (typeof soundEffects.buttonPlay === 'function') soundEffects.buttonPlay();
+                          setIsTeacherAccessOpen(true);
+                        }}
+                      >
+                        <KeyRound className="mr-3 h-5 w-5 text-amber-700 shrink-0" />
+                        {showTranslation ? "Akses Guru / Pendamping" : "Teacher / Companion Access"}
+                        {isTeacher && <span className="ml-auto text-xs text-emerald-700">Active</span>}
+                      </Button>
+
+                      <Button
+                        onClick={toggleFullscreen}
+                        disabled={!isFullscreenSupported}
+                        variant="ghost"
+                        aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                        title={!isFullscreenSupported ? 'Fullscreen is not supported by this browser' : undefined}
+                        className="w-full justify-start text-left font-[Nunito] font-bold text-base py-6 px-4 hover:bg-amber-100 text-amber-950 border-2 border-transparent hover:border-amber-200/40 rounded-xl bg-white/60 shadow-sm disabled:opacity-50"
+                      >
+                        {isFullscreen ? <Minimize2 className="mr-3 h-5 w-5 text-amber-700 shrink-0" /> : <Maximize2 className="mr-3 h-5 w-5 text-amber-700 shrink-0" />}
+                        {isFullscreen
+                          ? (showTranslation ? 'Keluar layar penuh' : 'Exit Fullscreen')
+                          : (showTranslation ? 'Layar penuh' : 'Fullscreen')}
+                      </Button>
+
                       <div className="bg-amber-100/60 p-4 rounded-xl border-2 border-amber-200/60 shadow-inner mt-6">
                         {/* 🔮 UBAH: Dari flex-row (justify-between) menjadi flex-col dengan jarak gap-3 */}
                         <div className="flex flex-col gap-3">
@@ -488,6 +597,18 @@ export function MenuDrawer({ pageKey = 'home', onDrawerStateChange }: MenuDrawer
       </AnimatePresence>
 
       <PrivacyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
+      <TermsModal isOpen={isTermsOpen} onClose={() => setIsTermsOpen(false)} />
+      <TeacherAccessDialog
+        open={isTeacherAccessOpen}
+        onOpenChange={setIsTeacherAccessOpen}
+        showTranslation={showTranslation}
+        isTeacher={isTeacher}
+        teacherEmail={teacherEmail}
+        error={teacherAuthError}
+        loading={teacherAuthLoading}
+        onSignIn={onTeacherSignIn}
+        onSignOut={onTeacherSignOut}
+      />
     </>
   );
 }

@@ -57,6 +57,13 @@ service cloud.firestore {
         && hasValidPlayerData(request.auth.uid);
     }
 
+    // A manager creates and revokes these documents in Firebase Console.
+    // Client accounts can only check their own access record.
+    match /teacher_access/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

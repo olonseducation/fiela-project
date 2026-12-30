@@ -32,4 +32,10 @@ export interface Unit {
   miniGame: MiniGameType;
 }
 
-export type UnitScore = Record<number, number>;
+export interface UnitScore {
+  unitId: number;
+  score: number;
+  total: number;
+  percentage: number;
+  pronunciationScore?: number;
+}

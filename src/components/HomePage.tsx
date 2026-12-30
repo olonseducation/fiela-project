@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { Button } from './ui/button.tsx';
-import { Star, Sparkles, ArrowLeft, Lock, Eye, EyeOff, RotateCcw, GraduationCap, Gamepad2, Trophy, Crown, X } from 'lucide-react';
-import type { PageType, Unit } from '../types/index';
+import { Star, Sparkles, ArrowLeft, Lock, RotateCcw, GraduationCap, Gamepad2, Trophy, Crown, X } from 'lucide-react';
+import type { PageType, Unit, UnitScore } from '../types/index';
 import { backgroundMusic } from '../utils/backgroundMusic';
 import { soundEffects } from '../utils/soundEffects';
 import { useEffect, useState, useMemo } from 'react';
@@ -39,21 +39,26 @@ const CoinIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
 interface HomePageProps {
   units: Unit[];
   completedUnits: Set<number>;
-  passwordUnlockedUnits: Set<number>;
-  unitScores: Record<number, any>;
+  isTeacher: boolean;
+  unitScores: Record<number, UnitScore>;
   onSelectUnit: (unitId: number) => void;
   onReviewUnit?: (unitId: number, page: PageType) => void;
-  onPasswordUnlock: (unitId: number) => void;
   onBackToWelcome?: () => void;
   isDrawerOpen?: boolean;
 }
 
-export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitScores, onSelectUnit, onReviewUnit, onPasswordUnlock, onBackToWelcome, isDrawerOpen = false }: HomePageProps) {
+export function HomePage({ units, completedUnits, isTeacher, unitScores, onSelectUnit, onReviewUnit, onBackToWelcome, isDrawerOpen = false }: HomePageProps) {
   
   useEffect(() => {
     try { backgroundMusic.stop(); } catch (e) { console.warn("Gagal menghentikan musik sebelumnya:", e); }
     try { backgroundMusic.play(0); } catch (e) { console.warn("BGM Homepage tertahan oleh browser:", e); }
-    return () => { try { backgroundMusic.stop(); } catch (e) {} };
+    return () => {
+      try {
+        backgroundMusic.stop();
+      } catch (error) {
+        console.warn('Gagal menghentikan musik halaman utama:', error);
+      }
+    };
   }, []);
 
   // 🔮 SIHIR PRELOAD: Memuat pose Atlas ke memori secara diam-diam
@@ -86,11 +91,8 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
     });
   }, []); // Array kosong berarti sihir ini hanya dijalankan satu kali saat awal aplikasi dibuka
   
-  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [coinDialogOpen, setCoinDialogOpen] = useState(false);
   const [selectedLockedUnit, setSelectedLockedUnit] = useState<number | null>(null);
-  const [passwordInput, setPasswordInput] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [selectedReviewUnit, setSelectedReviewUnit] = useState<number | null>(null);
   const [selectedIsland, setSelectedIsland] = useState<number | null>(null);
@@ -197,7 +199,7 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
   // 🧭 SISTEM EKONOMI ATLAS COINS & BINTANG KKTP (VERSI SEKALI SAPU)
   // =====================================================================
   
-  const getUnitStars = (unitScore: any) => {
+  const getUnitStars = (unitScore?: UnitScore) => {
     if (!unitScore) return 0;
     const quiz = Math.round(unitScore.percentage || 0);
     const voice = Math.round(unitScore.pronunciationScore || 0);
@@ -209,7 +211,7 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
     return stars;
   };
 
-  const getUnitCoins = (unitScore: any) => {
+  const getUnitCoins = (unitScore?: UnitScore) => {
     if (!unitScore) return 0;
     const quiz = Math.round(unitScore.percentage || 0);
     const voice = Math.round(unitScore.pronunciationScore || 0);
@@ -237,6 +239,13 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
   // =====================================================================
 
   const handleUnitClick = (unitId: number, isCompleted: boolean) => {
+    if (isTeacher) {
+      soundEffects.buttonReview?.();
+      setSelectedReviewUnit(unitId);
+      setReviewDialogOpen(true);
+      return;
+    }
+
     if (isCompleted) {
       soundEffects.buttonReview?.();
       setSelectedReviewUnit(unitId);
@@ -257,23 +266,7 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
 
   const handleLockedUnitClick = (unitId: number) => {
     setSelectedLockedUnit(unitId);
-    setPasswordInput('');
-    setPasswordError('');
-    setShowPassword(false);
-    setPasswordDialogOpen(true);
-  };
-
-  const handlePasswordSubmit = () => {
-    if (passwordInput === 'fielaeducation') {
-      if (selectedLockedUnit !== null) {
-        onPasswordUnlock(selectedLockedUnit);
-        setPasswordDialogOpen(false);
-        soundEffects.correct();
-      }
-    } else {
-      setPasswordError('Incorrect password. Please try again.');
-      soundEffects.incorrect();
-    }
+    setCoinDialogOpen(true);
   };
 
   const openTreasureVault = () => {
@@ -378,23 +371,22 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
                 const ornaments = ['⛵', '⛵', '⛵', '⛵', '⛵'];
                 const boatStyles = ['rotate-[330deg]', '-scale-x-100 -rotate-[340deg]', 'rotate-[343deg]', '-scale-x-100 -rotate-[340deg]', 'rotate-[340deg]'];
                 const boatPositions = ['left-[20%] md:left-[35%] -top-12 md:-top-8', 'left-[65%] md:left-[60%] -top-2 md:top-16', 'left-[12%] md:left-[42%] -top-2 md:top-10', 'left-[60%] md:left-[50%] -top-5 md:top-16', 'left-[12%] md:left-[35%] -top-2 md:-top-8'];
+                const visualIndex = index % positions.length;
 
                 // 🔮 LALU GANTI POTONGAN KODE KAPTEN MENJADI INI:
-                const isPasswordUnlocked = passwordUnlockedUnits.has(unit.id);
-                              
                 const requiredCoins = EXPEDITION_COSTS[index] || 0; // Mengambil harga dari Peta Harga
-                const isLocked = totalCoins < requiredCoins && !isPasswordUnlocked;
+                const isLocked = !isTeacher && totalCoins < requiredCoins;
                 const islandStars = getUnitStars(unitScores[unit.id]);
 
                 let marginClass = "relative mb-8 md:mb-12 z-10";
-                if (index === 1 || index === 2 || index === 3) marginClass = "relative -translate-y-4 md:-translate-y-12 translate-x-4 md:translate-x-6 mb-4 md:mb-6 z-10";
-                const sizeClass = (index === 1 || index === 3) ? "relative w-52 h-60 md:w-60 md:h-68 cursor-pointer mx-auto" : "relative w-44 h-52 md:w-52 md:h-60 cursor-pointer mx-auto";
+                if (visualIndex === 1 || visualIndex === 2 || visualIndex === 3) marginClass = "relative -translate-y-4 md:-translate-y-12 translate-x-4 md:translate-x-6 mb-4 md:mb-6 z-10";
+                const sizeClass = (visualIndex === 1 || visualIndex === 3) ? "relative w-52 h-60 md:w-60 md:h-68 cursor-pointer mx-auto" : "relative w-44 h-52 md:w-52 md:h-60 cursor-pointer mx-auto";
 
                 return (
                   <div key={unit.id} className={marginClass}>
-                    <div className={`absolute z-20 ${boatPositions[index]}`}>
-                      <motion.div animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, ease: "easeInOut", delay: index * 0.4 }} className={`text-3xl md:text-4xl lg:text-5xl opacity-100 ${boatStyles[index]}`} style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.5))' }}>
-                        {ornaments[index]}
+                    <div className={`absolute z-20 ${boatPositions[visualIndex]}`}>
+                      <motion.div animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, ease: "easeInOut", delay: index * 0.4 }} className={`text-3xl md:text-4xl lg:text-5xl opacity-100 ${boatStyles[visualIndex]}`} style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.5))' }}>
+                        {ornaments[visualIndex]}
                       </motion.div>
                     </div>
 
@@ -408,10 +400,10 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
                           setSelectedIsland(unit.id); 
                         }
                       }}
-                      className={`${sizeClass} ${positions[index]}`}
+                      className={`${sizeClass} ${positions[visualIndex]}`}
                       style={{ filter: 'drop-shadow(0 8px 16px rgba(74, 144, 164, 0.3))', willChange: 'transform' }}
                     >
-                      <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-full ${(index === 1 || index === 3) ? 'h-40 md:h-44' : 'h-36 md:h-40'}`}
+                      <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-full ${(visualIndex === 1 || visualIndex === 3) ? 'h-40 md:h-44' : 'h-36 md:h-40'}`}
                         style={{ background: 'radial-gradient(ellipse at center bottom, #f9e4a0 0%, #f4d03f 20%, #e8c87c 40%, #d4a574 65%, #c49b6b 85%, #b5915e 100%)', borderRadius: '50% 50% 45% 55% / 60% 60% 40% 40%', boxShadow: '0 8px 24px rgba(74, 144, 164, 0.4), inset 0 -4px 8px rgba(139, 69, 19, 0.15)' }}
                       >
                         <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: `radial-gradient(rgba(139, 69, 19, 0.15) 2px, transparent 2px)`, backgroundSize: '12px 12px', borderRadius: '50% 50% 45% 55% / 60% 60% 40% 40%' }} />
@@ -475,12 +467,11 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
                 const islandShapes = ['55% 45% 65% 35% / 45% 55% 45% 55%', '45% 55% 50% 50% / 60% 40% 60% 40%', '60% 40% 55% 45% / 50% 50% 50% 50%', '50% 50% 45% 55% / 45% 60% 40% 55%', '48% 52% 58% 42% / 52% 48% 58% 42%'];
                 
                 const isCompleted = completedUnits.has(unit.id);
-                const isPasswordUnlocked = passwordUnlockedUnits.has(unit.id);
                 
                 // 🔮 UBAH BARIS INI: Ambil harga dari Array berdasarkan index pulau
                 const requiredCoins = EXPEDITION_COSTS[index] || 0; 
                 
-                const isLocked = totalCoins < requiredCoins && !isPasswordUnlocked;
+                const isLocked = !isTeacher && totalCoins < requiredCoins;
                 const islandStars = getUnitStars(unitScores[unit.id]);
 
                 return (
@@ -583,7 +574,7 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
         
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 1 }} className="w-full text-center mt-6 mb-8 text-amber-900/50 text-xs sm:text-sm font-[Nunito] font-bold tracking-widest uppercase flex flex-col items-center gap-1">
           <p>© {new Date().getFullYear()} OLONS Education</p>
-          <p className="text-[10px] sm:text-xs tracking-wider">FIELA v1.0.0 - Fun & Interactive English Learning Atlas</p>
+          <p className="text-[10px] sm:text-xs tracking-wider">FIELA v1.1.0 - Fun & Interactive English Learning Atlas</p>
         </motion.div>
       </div>
 
@@ -591,7 +582,7 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
       {/* 🔮 ATLAS LIVE GUIDE BAR (DESKTOP POJOK KANAN BAWAH, MOBILE FIXED BAWAH) */}
       {/* ======================================================================= */}
       <AnimatePresence>
-        {selectedIsland === null && !treasureVaultOpen && !passwordDialogOpen && !reviewDialogOpen && !isDrawerOpen && (
+        {selectedIsland === null && !treasureVaultOpen && !coinDialogOpen && !reviewDialogOpen && !isDrawerOpen && (
           <>
             {/* ========================================== */}
             {/* 1. JIKA ATLAS DITAMPILKAN (KOTAK & KARAKTER) */}
@@ -702,12 +693,12 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
         )}
       </AnimatePresence>
 
-      <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
+      <Dialog open={coinDialogOpen} onOpenChange={setCoinDialogOpen}>
         {/* 🔮 UBAH DI SINI: Tambahkan -mt-40 (dorong ke atas di HP) dan sm:mt-0 (kembali ke tengah di Desktop) */}
         <DialogContent className="max-w-md bg-[#faf6f1] border-2 border-amber-900/40 rounded-2xl -mt-40 sm:mt-0">
           <DialogHeader>
             <DialogTitle className="text-amber-900 flex items-center gap-2 font-[Coiny] text-2xl">
-              <Lock className="h-6 w-6 text-amber-700" /> Unlock Expedition
+              <Lock className="h-6 w-6 text-amber-700" /> Expedition Locked
             </DialogTitle>
             <DialogDescription className="font-[Nunito] font-medium mt-3" asChild>
               <div className="flex flex-col gap-3">
@@ -720,58 +711,44 @@ export function HomePage({ units, completedUnits, passwordUnlockedUnits, unitSco
                     </strong> Atlas Coins to unlock!
                   </span>
                 </div>
-                <span className="text-center text-amber-800/80 text-sm font-bold uppercase tracking-widest">Or use a teacher/manager shortcut code</span>
+                <span className="text-center text-amber-800/80 text-sm font-bold">Earn Atlas Coins by completing expeditions.</span>
               </div>
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-5 mt-2">
-            <div>
-              <div className="relative">
-                <input 
-                  type={showPassword ? "text" : "password"} 
-                  value={passwordInput} 
-                  onChange={(e) => setPasswordInput(e.target.value)} 
-                  onKeyPress={(e) => e.key === 'Enter' && handlePasswordSubmit()} 
-                  placeholder="Enter shortcut code"
-                  className="w-full px-4 py-3 pr-12 border-2 border-amber-700/30 rounded-xl focus:outline-none focus:border-amber-700 bg-white text-amber-950 font-[Nunito] tracking-wider text-lg shadow-inner" 
-                />
-                <button 
-                  type="button" 
-                  onClick={() => setShowPassword(!showPassword)} 
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-900 transition-colors"
-                >
-                  {showPassword ? <EyeOff className="h-6 w-6" /> : <Eye className="h-6 w-6" />}
-                </button>
-              </div>
-              {passwordError && <p className="text-red-600 text-sm mt-2 font-[Nunito] font-bold">{passwordError}</p>}
-            </div>
-            <div className="flex gap-3">
-              <Button onClick={() => setPasswordDialogOpen(false)} variant="outline" className="flex-1 font-[Coiny] text-lg py-6 border-amber-700/40 text-amber-900 hover:bg-amber-100 rounded-xl">Cancel</Button>
-              <Button onClick={handlePasswordSubmit} className="flex-1 bg-gradient-to-r from-amber-700 to-amber-900 hover:from-amber-800 hover:to-amber-950 text-[#f4ebe0] font-[Coiny] text-lg py-6 rounded-xl shadow-md">Unlock</Button>
-            </div>
-          </div>
+          <Button onClick={() => setCoinDialogOpen(false)} variant="outline" className="w-full font-[Coiny] text-lg py-6 border-amber-700/40 text-amber-900 hover:bg-amber-100 rounded-xl">Close</Button>
         </DialogContent>
       </Dialog>
 
       <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
-        <DialogContent className="max-w-md bg-[#faf6f1] border-2 border-amber-900/40 rounded-2xl">
+        <DialogContent className="max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[#faf6f1] border-2 border-amber-900/40 rounded-2xl overscroll-contain">
           <DialogHeader>
-            <DialogTitle className="text-amber-900 flex items-center gap-2 font-[Fredoka] text-2xl md:text-3xl font-bold"><Star className="h-6 w-6 fill-amber-600 text-amber-600" /> Revisit Expedition {selectedReviewUnit}</DialogTitle>
-            <DialogDescription className="font-[fredoka_one] font-bold text-left text-amber-800/90 sm:text-base md:text-md mt-1">Choose your path to review this expedition</DialogDescription>
+            <DialogTitle className="text-amber-900 flex items-center gap-2 font-[Fredoka] text-2xl md:text-3xl font-bold"><Star className="h-6 w-6 fill-amber-600 text-amber-600" /> {isTeacher ? `Preview Expedition ${selectedReviewUnit}` : `Revisit Expedition ${selectedReviewUnit}`}</DialogTitle>
+            <DialogDescription className="font-[fredoka_one] font-bold text-left text-amber-800/90 sm:text-base md:text-md mt-1">{isTeacher ? 'Choose the material or page you want to preview.' : 'Choose your path to review this expedition.'}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 mt-2">
-            <Button onClick={() => handleReviewOption('intro')} className="w-full bg-gradient-to-r from-green-700 to-emerald-900 hover:from-green-800 hover:to-emerald-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-emerald-950/20 shadow-sm transition-transform active:scale-95"><RotateCcw className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">Begin Anew</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Embark on the expedition from the start</div></div></Button>
-            <Button onClick={() => handleReviewOption('review')} className="w-full bg-gradient-to-r from-sky-600 to-sky-900 hover:from-sky-700 hover:to-sky-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-sky-950/20 shadow-sm transition-transform active:scale-95"><GraduationCap className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">Study the Lexicon</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Review discovered vocabulary</div></div></Button>
-            <Button onClick={() => handleReviewOption('game')} className="w-full bg-gradient-to-r from-orange-600 to-orange-900 hover:from-orange-700 hover:to-orange-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-orange-950/20 shadow-sm transition-transform active:scale-95"><Gamepad2 className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">Test Your Knowledge</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Challenge yourself once more</div></div></Button>
-            <Button onClick={() => handleReviewOption('reward')} className="w-full bg-gradient-to-r from-purple-700 to-purple-900 hover:from-purple-800 hover:to-purple-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-purple-950/20 shadow-sm transition-transform active:scale-95"><Trophy className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">View Expedition Report</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Admire your achievements</div></div></Button>
+            {isTeacher ? (
+              <>
+                <Button onClick={() => handleReviewOption('intro')} className="w-full bg-gradient-to-r from-green-700 to-emerald-900 hover:from-green-800 hover:to-emerald-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-emerald-950/20 shadow-sm transition-transform active:scale-95"><RotateCcw className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg">Expedition Overview</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">See the island theme and introduction</div></div></Button>
+                <Button onClick={() => handleReviewOption('story')} className="w-full bg-gradient-to-r from-teal-700 to-emerald-900 hover:from-teal-800 hover:to-emerald-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-emerald-950/20 shadow-sm transition-transform active:scale-95"><Star className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg">Read the Story</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Open the story page directly</div></div></Button>
+                <Button onClick={() => handleReviewOption('review')} className="w-full bg-gradient-to-r from-sky-600 to-sky-900 hover:from-sky-700 hover:to-sky-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-sky-950/20 shadow-sm transition-transform active:scale-95"><GraduationCap className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg">Target Vocabulary</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Review the words and meanings</div></div></Button>
+                <Button onClick={() => handleReviewOption('game')} className="w-full bg-gradient-to-r from-orange-600 to-orange-900 hover:from-orange-700 hover:to-orange-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-orange-950/20 shadow-sm transition-transform active:scale-95"><Gamepad2 className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg">Challenge Quiz</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Open the quiz page directly</div></div></Button>
+              </>
+            ) : (
+              <>
+                <Button onClick={() => handleReviewOption('intro')} className="w-full bg-gradient-to-r from-green-700 to-emerald-900 hover:from-green-800 hover:to-emerald-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-emerald-950/20 shadow-sm transition-transform active:scale-95"><RotateCcw className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">Begin Anew</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Embark on the expedition from the start</div></div></Button>
+                <Button onClick={() => handleReviewOption('review')} className="w-full bg-gradient-to-r from-sky-600 to-sky-900 hover:from-sky-700 hover:to-sky-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-sky-950/20 shadow-sm transition-transform active:scale-95"><GraduationCap className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">Study the Lexicon</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Review discovered vocabulary</div></div></Button>
+                <Button onClick={() => handleReviewOption('game')} className="w-full bg-gradient-to-r from-orange-600 to-orange-900 hover:from-orange-700 hover:to-orange-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-orange-950/20 shadow-sm transition-transform active:scale-95"><Gamepad2 className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">Test Your Knowledge</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Challenge yourself once more</div></div></Button>
+                <Button onClick={() => handleReviewOption('reward')} className="w-full bg-gradient-to-r from-purple-700 to-purple-900 hover:from-purple-800 hover:to-purple-950 text-[#f4ebe0] rounded-xl py-6 flex items-center justify-start gap-4 border-2 border-purple-950/20 shadow-sm transition-transform active:scale-95"><Trophy className="h-6 w-6" /><div className="text-left"><div className="font-bold font-[Fredoka] leading-none text-lg text-shadow-md">View Expedition Report</div><div className="text-sm text-[#f4ebe0]/90 font-[Nunito] font-medium">Admire your achievements</div></div></Button>
+              </>
+            )}
             <Button onClick={() => setReviewDialogOpen(false)} variant="outline" className="w-auto max-w-sm lg:max-w-md mx-auto border-2 border-amber-700/40 bg-amber-100 hover:bg-amber-200 rounded-xl py-6 px-8 md:px-16 flex items-center font-[Fredoka_One] text-lg text-amber-900 font-bold tracking-wide">Cancel</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={treasureVaultOpen} onOpenChange={setTreasureVaultOpen}>
+      <Dialog open={treasureVaultOpen} onOpenChange={setTreasureVaultOpen} modal={false}>
         {/* 🔮 SUNTIKAN 1: Tambahkan hideClose di sini agar tombol bawaan menghilang */}
-        <DialogContent hideClose className="max-w-5xl bg-transparent border-none shadow-none p-0" aria-describedby="treasure-vault-description">
+        <DialogContent hideClose preservePageScrollbar className="max-w-5xl bg-transparent border-none shadow-none p-0" aria-describedby="treasure-vault-description">
           <DialogHeader className="sr-only">
             <DialogTitle>Treasure Vault Collection</DialogTitle>
             <DialogDescription id="treasure-vault-description">View all your discovered and hidden treasures here.</DialogDescription>

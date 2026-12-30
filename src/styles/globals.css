@@ -136,4 +136,11 @@
 
 html {
   font-size: var(--font-size);
+  scrollbar-gutter: stable;
+}
+
+/* Radix adds a right margin when locking page scroll. The stable gutter above
+   already preserves that space, so applying both shifts the page. */
+body[data-scroll-locked] {
+  margin-right: 0 !important;
 }

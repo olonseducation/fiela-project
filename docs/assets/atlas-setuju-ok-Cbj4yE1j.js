@@ -1,0 +1,1 @@
+var e=`/fiela-project/assets/atlas-setuju-ok-C9zwdHsH.webp`;export{e as t};

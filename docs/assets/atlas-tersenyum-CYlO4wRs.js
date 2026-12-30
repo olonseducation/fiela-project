@@ -1,0 +1,1 @@
+var e=`/fiela-project/assets/atlas-tersenyum-Bv5uXJDJ.webp`;export{e as t};

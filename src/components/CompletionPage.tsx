@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 import { soundEffects } from "../utils/soundEffects";
+import type { UnitScore } from "../types";
 
 interface CompletionPageProps {
   onRestart: () => void;
@@ -24,7 +25,7 @@ interface CompletionPageProps {
   totalMaxVoiceScore: number;
   wordsMastered?: number;
   totalWords?: number;
-  unitScores: Record<number, any>;
+  unitScores: Record<number, UnitScore>;
 }
 
 export function CompletionPage({
@@ -44,12 +45,12 @@ export function CompletionPage({
 
   // 💎 KALKULASI TREASURE (SINKRON 100% DENGAN 30 LENCANA DI BADGE COLLECTION)
   const unitEntries = Object.values(unitScores || {});
-  const scores = unitEntries.map((catatan: any) => catatan?.percentage || 0);
+  const scores = unitEntries.map((catatan) => catatan?.percentage || 0);
   const count100 = scores.filter((s) => s === 100).length;
 
   const earnedIds = new Set<string>();
   Object.entries(unitScores || {}).forEach(
-    ([unitKey, catatan]: [string, any]) => {
+    ([unitKey, catatan]) => {
       const u = parseInt(unitKey, 10);
       if (Number.isNaN(u)) return;
 
@@ -95,19 +96,19 @@ export function CompletionPage({
             key={i}
             initial={{
               y: window.innerHeight + 50,
-              x: Math.random() * window.innerWidth,
+              x: (i * 137) % Math.max(window.innerWidth, 1),
               opacity: 0,
             }}
             animate={{
               y: -100,
-              x: Math.random() * window.innerWidth + (Math.random() * 100 - 50),
-              rotate: Math.random() * 360,
+              x: (i * 71) % Math.max(window.innerWidth, 1) + ((i * 13) % 100 - 50),
+              rotate: (i * 47) % 360,
               opacity: [0, 1, 1, 0],
             }}
             transition={{
-              duration: Math.random() * 7 + 5,
+              duration: (i % 8) + 5,
               repeat: Infinity,
-              delay: Math.random() * 5,
+              delay: i % 5,
               ease: "linear",
             }}
             className={`absolute ${["text-amber-300", "text-yellow-500", "text-orange-400", "text-amber-100"][i % 4]}`}
