@@ -13,4 +13,41 @@
   }
 }
 
+@keyframes fiela-dialog-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes fiela-dialog-pop-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.fiela-dialog-pop[data-state="open"] {
+  animation: fiela-dialog-pop-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fiela-dialog-pop[data-state="closed"] {
+  animation: fiela-dialog-pop-out 150ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fiela-dialog-pop[data-state="open"],
+  .fiela-dialog-pop[data-state="closed"] {
+    animation: none;
+  }
+}
+
 /* ... silakan paste sisa kode CSS milikmu di bawah sini jika ada ... */

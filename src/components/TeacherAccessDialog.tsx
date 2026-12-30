@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { BookOpen, Eye, EyeOff, Gamepad2, KeyRound, LogIn, LogOut, Map, UserRoundCheck } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
@@ -31,6 +31,30 @@ export function TeacherAccessDialog({
   const [showSignIn, setShowSignIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  useEffect(() => {
+    if (!open || !showSignIn) return;
+
+    const dialog = document.getElementById('teacher-access-dialog');
+    const viewport = window.visualViewport;
+    if (!dialog || !viewport) return;
+
+    const updateDialogPosition = () => {
+      dialog.style.top = `${viewport.offsetTop + viewport.height / 2}px`;
+      dialog.style.maxHeight = `${Math.max(160, viewport.height - 24)}px`;
+    };
+
+    updateDialogPosition();
+    viewport.addEventListener('resize', updateDialogPosition);
+    viewport.addEventListener('scroll', updateDialogPosition);
+
+    return () => {
+      viewport.removeEventListener('resize', updateDialogPosition);
+      viewport.removeEventListener('scroll', updateDialogPosition);
+      dialog.style.removeProperty('top');
+      dialog.style.removeProperty('max-height');
+    };
+  }, [open, showSignIn]);
+
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       setPassword('');
@@ -57,8 +81,8 @@ export function TeacherAccessDialog({
         pages: 'Langsung membuka gambaran pulau, cerita, atau kosakata target.',
         quiz: 'Melihat kuis tantangan dan materinya.',
         noSave: 'Pratinjau guru tidak menyimpan skor atau progres belajar siswa.',
-        requestAccess: 'Minta akses via WhatsApp',
-        signInAction: 'Masuk jika sudah punya akses',
+        requestAccess: 'Minta akses',
+        signInAction: 'Masuk dengan akses',
         back: 'Kembali ke informasi akses',
         email: 'Email',
         password: 'Kata sandi',
@@ -79,8 +103,8 @@ export function TeacherAccessDialog({
         pages: 'Jump directly to an island overview, story, or target vocabulary.',
         quiz: 'Preview the challenge quiz and its materials.',
         noSave: 'Teacher previews do not save student scores or learning progress.',
-        requestAccess: 'Request access via WhatsApp',
-        signInAction: 'Sign in if you already have access',
+        requestAccess: 'Request access',
+        signInAction: 'Sign in with access',
         back: 'Back to access information',
         email: 'Email',
         password: 'Password',
@@ -96,11 +120,14 @@ export function TeacherAccessDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[#faf6f1] border-2 border-amber-900/40 rounded-2xl overscroll-contain">
+      <DialogContent
+        id="teacher-access-dialog"
+        className="fiela-dialog-pop grid-cols-1 min-w-0 max-w-md max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto bg-[#faf6f1] border-2 border-amber-900/40 rounded-2xl overscroll-contain break-words"
+      >
         <DialogHeader>
-          <DialogTitle className="text-amber-900 flex items-center gap-2 font-[Coiny] text-2xl">
-            {isTeacher ? <UserRoundCheck className="h-6 w-6 text-emerald-700" /> : <KeyRound className="h-6 w-6 text-amber-700" />}
-            {copy.title}
+          <DialogTitle className="flex min-w-0 flex-wrap items-center gap-2 break-words pr-9 text-xl text-amber-900 font-[Coiny] sm:text-2xl">
+            {isTeacher ? <UserRoundCheck className="h-6 w-6 shrink-0 text-emerald-700" /> : <KeyRound className="h-6 w-6 shrink-0 text-amber-700" />}
+            <span className="min-w-0 flex-1 whitespace-normal break-words leading-tight">{copy.title}</span>
           </DialogTitle>
           <DialogDescription className="font-[Nunito] font-medium mt-2 text-amber-900/80">
             {isTeacher ? copy.approvedDescription : showSignIn ? copy.signInDescription : copy.introDescription}

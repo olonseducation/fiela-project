@@ -26,6 +26,28 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
   }, [isOpen, exampleAudio]);
 
   useEffect(() => {
+    if (!isOpen) return;
+
+    const root = document.documentElement;
+    const body = document.body;
+    const savedScrollY = window.scrollY;
+    const previousRootOverflow = root.style.overflow;
+    const previousRootScrollbarGutter = root.style.scrollbarGutter;
+    const previousBodyOverflow = body.style.overflow;
+
+    root.style.scrollbarGutter = 'stable';
+    root.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+
+    return () => {
+      root.style.overflow = previousRootOverflow;
+      root.style.scrollbarGutter = previousRootScrollbarGutter;
+      body.style.overflow = previousBodyOverflow;
+      window.scrollTo(0, savedScrollY);
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     if (!word) return;
     
     const interval = setInterval(() => {
@@ -114,7 +136,7 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md bg-[#fffcf2] border-4 border-[#5c3a21] shadow-2xl shadow-black/40 overflow-hidden rounded-3xl [&>button]:hidden">
+      <DialogContent preservePageScrollbar className="fiela-dialog-pop grid-cols-1 min-w-0 max-w-md max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto bg-[#fffcf2] border-4 border-[#5c3a21] shadow-2xl shadow-black/40 rounded-3xl overscroll-contain [&>button]:hidden">
         
         <div
           className="absolute inset-0 opacity-[0.06] pointer-events-none z-0"
@@ -143,8 +165,8 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
         </div>
 
         <DialogHeader className="relative z-10 pb-4 border-b-2 border-amber-900/10 mt-2">
-          <DialogTitle className="flex items-center gap-4 font-[Fredoka]">
-            <span className="text-[#4a2c11] font-bold text-[36px] drop-shadow-sm">{word.word}</span>
+          <DialogTitle className="min-w-0 flex flex-wrap items-center gap-3 pr-8 font-[Fredoka]">
+            <span className="min-w-0 break-words text-2xl font-bold text-[#4a2c11] drop-shadow-sm sm:text-3xl">{word.word}</span>
             
             <motion.button
               onClick={speakWord}
@@ -158,7 +180,7 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
               }}
               whileTap={{ scale: 0.9 }}
               transition={{ duration: 0.15, ease: 'easeInOut' }}
-              className="h-11 w-11 flex items-center justify-center rounded-full shadow-md border-2 outline-none"
+              className="h-11 w-11 shrink-0 flex items-center justify-center rounded-full shadow-md border-2 outline-none"
             >
               {isPlayingWord ? (
                 <Pause className="h-6 w-6" />
@@ -186,8 +208,8 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
 
           <div className="bg-gradient-to-br from-amber-50 to-orange-100/50 p-4 rounded-2xl shadow-sm border-2 border-amber-200">
             <p className="text-amber-700 text-sm mb-2 uppercase tracking-widest font-[Fredoka] font-bold">Example</p>
-            <div className="flex items-start gap-4">
-              <p className="italic text-amber-950 flex-1 leading-relaxed font-bold text-[16px] font-[Nunito]">"{word.example}"</p>
+            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+              <p className="min-w-0 flex-1 break-words italic text-amber-950 leading-relaxed font-bold text-[16px] font-[Nunito]">"{word.example}"</p>
               
               <div className="mt-1">
                 <motion.button
