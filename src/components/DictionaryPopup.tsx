@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { VocabularyWord } from '../types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { Volume2, Pause, X } from 'lucide-react';
 import { voiceSettings } from '../utils/voiceSettings';
+import { customAudioManager } from '../utils/customAudio';
 import { allAudioConfigs } from '../utils/audioConfigHelper'; 
 import { motion } from 'motion/react';
 import { soundEffects } from '../utils/soundEffects';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 interface DictionaryPopupProps {
   word: VocabularyWord | null;
@@ -17,6 +19,8 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
   const [isPlayingWord, setIsPlayingWord] = useState(false);
   const [isPlayingExample, setIsPlayingExample] = useState(false);
   const [exampleAudio, setExampleAudio] = useState<HTMLAudioElement | null>(null);
+  const [audioHintForWord, setAudioHintForWord] = useState<string | null>(null);
+  const audioHintDismissed = useRef(false);
 
   useEffect(() => {
     if (!isOpen && exampleAudio) {
@@ -51,7 +55,9 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
     if (!word) return;
     
     const interval = setInterval(() => {
-      const wordPlaying = voiceSettings.isPlayingText(word.word);
+      const wordPlaying =
+        voiceSettings.isPlayingText(word.word) ||
+        customAudioManager.isPlayingWord(word.word);
       const examplePlayingTTS = voiceSettings.isPlayingText(word.example);
       
       const isCustomPlaying = exampleAudio ? !exampleAudio.paused : false;
@@ -63,16 +69,56 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
     return () => clearInterval(interval);
   }, [word, exampleAudio]);
 
+  useEffect(() => {
+    if (!isOpen || !word) return;
+
+    audioHintDismissed.current = false;
+    const hintedWord = word.word;
+    const showTimer = window.setTimeout(() => {
+      if (!audioHintDismissed.current) setAudioHintForWord(hintedWord);
+    }, 900);
+    const hideTimer = window.setTimeout(() => {
+      setAudioHintForWord((visibleWord) =>
+        visibleWord === hintedWord ? null : visibleWord,
+      );
+    }, 5900);
+
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [isOpen, word?.word]);
+
+  const closePopup = () => {
+    audioHintDismissed.current = true;
+    setAudioHintForWord(null);
+    onClose();
+  };
+
   const speakWord = () => {
     if (word) {
+      audioHintDismissed.current = true;
+      setAudioHintForWord(null);
+
       if (isPlayingWord) {
-        voiceSettings.pause();
+        if (customAudioManager.isPlayingWord(word.word)) {
+          customAudioManager.pause();
+        } else {
+          voiceSettings.pause();
+        }
         setIsPlayingWord(false);
         return;
       }
 
-      if (voiceSettings.isPausedText(word.word)) {
-        voiceSettings.resume();
+      if (
+        voiceSettings.isPausedText(word.word) ||
+        customAudioManager.isPausedWord(word.word)
+      ) {
+        if (customAudioManager.isPausedWord(word.word)) {
+          customAudioManager.resume();
+        } else {
+          voiceSettings.resume();
+        }
         setIsPlayingWord(true);
         return;
       }
@@ -135,7 +181,12 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
   if (!word) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) closePopup();
+      }}
+    >
       <DialogContent preservePageScrollbar className="fiela-dialog-pop grid-cols-1 min-w-0 max-w-md max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto bg-[#fffcf2] border-4 border-[#5c3a21] shadow-2xl shadow-black/40 rounded-3xl overscroll-contain [&>button]:hidden">
         
         <div
@@ -147,7 +198,7 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
 
         <div className="absolute right-4 top-4 z-50">
           <motion.button
-            onClick={() => { soundEffects.buttonNavigation();onClose()}}
+            onClick={() => { soundEffects.buttonNavigation();closePopup()}}
             initial={{ backgroundColor: '#ffffff', color: '#ef4444', borderColor: '#fecaca' }}
             whileHover={{ 
               scale: 1.15, 
@@ -168,26 +219,45 @@ export function DictionaryPopup({ word, isOpen, onClose }: DictionaryPopupProps)
           <DialogTitle className="min-w-0 flex flex-wrap items-center gap-3 pr-8 font-[Fredoka]">
             <span className="min-w-0 break-words text-2xl font-bold text-[#4a2c11] drop-shadow-sm sm:text-3xl">{word.word}</span>
             
-            <motion.button
-              onClick={speakWord}
-              initial={{ backgroundColor: '#fef3c7', color: '#b45309', borderColor: '#fcd34d' }}
-              whileHover={{ 
-                scale: 1.1, 
-                rotate: 15,
-                backgroundColor: '#fbbf24', 
-                color: '#ffffff',
-                borderColor: '#d97706'
-              }}
-              whileTap={{ scale: 0.9 }}
-              transition={{ duration: 0.15, ease: 'easeInOut' }}
-              className="h-11 w-11 shrink-0 flex items-center justify-center rounded-full shadow-md border-2 outline-none"
-            >
-              {isPlayingWord ? (
-                <Pause className="h-6 w-6" />
-              ) : (
-                <Volume2 className="h-6 w-6" />
-              )}
-            </motion.button>
+            <Tooltip open={isOpen && audioHintForWord === word.word}>
+              <TooltipTrigger asChild>
+                <motion.button
+                  onClick={speakWord}
+                  initial={{ backgroundColor: '#fef3c7', color: '#b45309', borderColor: '#fcd34d' }}
+                  whileHover={{
+                    scale: 1.1,
+                    rotate: 15,
+                    backgroundColor: '#fbbf24',
+                    color: '#ffffff',
+                    borderColor: '#d97706'
+                  }}
+                  whileTap={{ scale: 0.9 }}
+                  transition={{ duration: 0.15, ease: 'easeInOut' }}
+                  aria-label={
+                    isPlayingWord
+                      ? `Pause pronunciation for ${word.word}`
+                      : `Play pronunciation for ${word.word}`
+                  }
+                  className="h-11 w-11 shrink-0 flex items-center justify-center rounded-full shadow-md border-2 outline-none"
+                >
+                  {isPlayingWord ? (
+                    <Pause className="h-6 w-6" />
+                  ) : (
+                    <Volume2 className="h-6 w-6" />
+                  )}
+                </motion.button>
+              </TooltipTrigger>
+              <TooltipContent
+                side="bottom"
+                align="center"
+                sideOffset={8}
+                collisionPadding={12}
+                arrowClassName="bg-amber-50 fill-amber-50 drop-shadow-[0_1px_0_#f59e0b]"
+                className="dictionary-pronunciation-hint z-[120] w-56 max-w-[calc(100vw-2rem)] whitespace-normal rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2 text-center text-xs font-bold leading-snug text-amber-950 shadow-xl sm:text-sm"
+              >
+                <span>Tap the speaker to hear this word.</span>
+              </TooltipContent>
+            </Tooltip>
           </DialogTitle>
           <DialogDescription className="sr-only">
             Definition and pronunciation guide for {word.word}

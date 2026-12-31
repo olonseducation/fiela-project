@@ -28,7 +28,7 @@ export function WelcomePage({ onStart }: WelcomePageProps) {
   const [playerName, setPlayerName] = useState('');
   
   const [atlasPose, setAtlasPose] = useState(atlasTersenyum);
-  const [dialogueText, setDialogueText] = useState("Ahoy there! I am Captain Atlas. Click the button below to start our adventure!");
+  const [dialogueText, setDialogueText] = useState("Ahoy there! I am Captain Atlas. Tap the button below to start our adventure!");
 
   const bgmRef = useRef<HTMLAudioElement | null>(null);
   const sequenceTimers = useRef<number[]>([]); 

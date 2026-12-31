@@ -45,6 +45,7 @@ export const audioFiles: AudioFile[] = allAudioConfigs as AudioFile[];
 class CustomAudioManager {
   private audioCache: Map<string, HTMLAudioElement> = new Map();
   private currentAudio: HTMLAudioElement | null = null;
+  private currentAudioPath: string | null = null;
   
   /**
    * Find custom audio file for a vocabulary word
@@ -108,6 +109,7 @@ class CustomAudioManager {
         
         // Set as current audio
         this.currentAudio = audio;
+        this.currentAudioPath = audioPath;
         
         // Reset to beginning
         audio.currentTime = 0;
@@ -130,7 +132,10 @@ class CustomAudioManager {
 
         // Clear current audio when finished
         audio.onended = () => {
-          this.currentAudio = null;
+          if (this.currentAudio === audio) {
+            this.currentAudio = null;
+            this.currentAudioPath = null;
+          }
         };
       } catch (error) {
         // Silently fail for missing audio files
@@ -168,6 +173,7 @@ class CustomAudioManager {
       this.currentAudio.currentTime = 0;
       this.currentAudio = null;
     }
+    this.currentAudioPath = null;
   }
 
   /**
@@ -175,6 +181,33 @@ class CustomAudioManager {
    */
   isPlaying(): boolean {
     return this.currentAudio !== null && !this.currentAudio.paused;
+  }
+
+  isPlayingScene(unitId: number, sceneId: number): boolean {
+    return this.isPlayingPath(this.findSceneAudio(unitId, sceneId));
+  }
+
+  isPlayingWord(word: string): boolean {
+    return this.isPlayingPath(this.findWordAudio(word));
+  }
+
+  isPausedWord(word: string): boolean {
+    const audioPath = this.findWordAudio(word);
+    return Boolean(
+      audioPath &&
+        this.currentAudioPath === audioPath &&
+        this.currentAudio?.paused &&
+        !this.currentAudio.ended,
+    );
+  }
+
+  private isPlayingPath(audioPath: string | null): boolean {
+    return Boolean(
+      audioPath &&
+        this.currentAudioPath === audioPath &&
+        this.currentAudio &&
+        !this.currentAudio.paused,
+    );
   }
   
   /**

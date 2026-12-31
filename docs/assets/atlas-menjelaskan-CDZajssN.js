@@ -1,0 +1,1 @@
+import{n as e}from"./index-CAvGTqYM.js";var t=e(`chevron-right`,[[`path`,{d:`m9 18 6-6-6-6`,key:`mthhwq`}]]),n=`/fiela-project/assets/atlas-menjelaskan-BIVvoH_M.webp`;export{t as n,n as t};

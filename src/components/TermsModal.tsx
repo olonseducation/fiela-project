@@ -232,7 +232,7 @@ export function TermsModal({ isOpen, onClose }: TermsModalProps) {
                 onClick={onClose}
                 className="mx-auto block min-h-11 rounded-xl bg-amber-700 px-8 font-[Coiny] text-base text-white shadow-md transition-transform hover:bg-amber-800 active:scale-95 sm:text-lg"
               >
-                Tutup / Close
+                Tutup⁄Close
               </Button>
             </div>
           </motion.div>

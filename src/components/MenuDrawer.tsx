@@ -1,4 +1,4 @@
-import fielaLogo from "../imports/mascot_fiela_logo_transparent.webp";
+import fielaLogo from "../imports/atlas_mascot_homepage.webp";
 import olonseducationlogo from "../imports/olons-education-logo.webp";
 import { useState, useEffect } from "react";
 import { PrivacyModal } from "./PrivacyModal";
@@ -93,6 +93,9 @@ export function MenuDrawer({
       soundEffects.buttonClick();
     setShowTranslation(!showTranslation);
   };
+  const languageSwitchLabel = showTranslation
+    ? "Ganti bahasa ke Inggris"
+    : "Switch language to Indonesian";
 
   const toggleFullscreen = async () => {
     if (!isFullscreenSupported) return;
@@ -218,51 +221,51 @@ export function MenuDrawer({
         return (
           <div className="space-y-3 font-[Nunito] pb-2">
             {/* AUDIO GUIDANCE */}
-            <div className="bg-[#fffdf8] rounded-2xl p-4 border-2 border-amber-100 shadow-sm flex items-start gap-4 transition-transform hover:-translate-y-1">
+            <div className="bg-[#0a6f99] rounded-xl p-4 border-2 border-amber-200 shadow-inner drop-shadow-md flex items-start gap-4 transition-transform hover:-translate-y-1">
               <div className="bg-amber-100 p-3 rounded-2xl shrink-0">
                 <Volume2 className="h-6 w-6 text-amber-700" />
               </div>
               <div>
-                <h4 className="font-[Coiny] text-amber-900 tracking-wide mb-1 uppercase text-sm">
+                <h4 className="font-[Coiny] text-amber-100 text-shadow-md tracking-wide mb-1 uppercase text-sm">
                   {showTranslation ? "Panduan Audio" : "Audio Guidance"}
                 </h4>
-                <p className="text-[13px] sm:text-sm text-amber-950/80 font-bold leading-snug">
+                <p className="text-[13px] sm:text-sm text-white/90 font-bold leading-snug">
                   {showTranslation
-                    ? "Klik ikon pengeras suara untuk mendengar kata dan kalimat yang diucapkan dengan lantang."
-                    : "Click the speaker icon to hear words and passages spoken aloud."}
+                    ? "Ketuk ikon pengeras suara untuk mendengarkan pengucapan kata dan bacaan."
+                    : "Tap the speaker icon to hear words and passages spoken aloud."}
                 </p>
               </div>
             </div>
 
             {/* INTERACTIVE LEXICON */}
-            <div className="bg-[#fffdf8] rounded-2xl p-4 border-2 border-amber-100 shadow-sm flex items-start gap-4 transition-transform hover:-translate-y-1">
+            <div className="bg-[#0a6f99] rounded-xl p-4 border-2 border-amber-200 shadow-inner drop-shadow-md flex items-start gap-4 transition-transform hover:-translate-y-1">
               <div className="bg-emerald-100 p-3 rounded-2xl shrink-0">
                 <BookOpen className="h-6 w-6 text-emerald-700" />
               </div>
               <div>
-                <h4 className="font-[Coiny] text-amber-900 tracking-wide mb-1 uppercase text-sm">
+                <h4 className="font-[Coiny] text-amber-100 text-shadow-md tracking-wide mb-1 uppercase text-sm">
                   {showTranslation
                     ? "Leksikon Interaktif"
                     : "Interactive Lexicon"}
                 </h4>
-                <p className="text-[13px] sm:text-sm text-amber-950/80 font-bold leading-snug">
+                <p className="text-[13px] sm:text-sm text-white/90 font-bold leading-snug">
                   {showTranslation
-                    ? "Klik pada kata yang ditandai dalam cerita untuk melihat definisi dan contoh."
-                    : "Click on marked words in stories to see definitions and examples."}
+                    ? "Ketuk kata yang ditandai dalam cerita untuk melihat definisi dan contohnya."
+                    : "Tap marked words in stories to see their definitions and examples."}
                 </p>
               </div>
             </div>
 
             {/* SPEECH PRACTICE */}
-            <div className="bg-[#fffdf8] rounded-2xl p-4 border-2 border-amber-100 shadow-sm flex items-start gap-4 transition-transform hover:-translate-y-1">
+            <div className="bg-[#0a6f99] rounded-xl p-4 border-2 border-amber-200 shadow-inner drop-shadow-md flex items-start gap-4 transition-transform hover:-translate-y-1">
               <div className="bg-blue-100 p-3 rounded-2xl shrink-0">
                 <Mic className="h-6 w-6 text-blue-700" />
               </div>
               <div>
-                <h4 className="font-[Coiny] text-amber-900 tracking-wide mb-1 uppercase text-sm">
+                <h4 className="font-[Coiny] text-amber-100 text-shadow-md tracking-wide mb-1 uppercase text-sm">
                   {showTranslation ? "Latihan Berbicara" : "Speech Practice"}
                 </h4>
-                <p className="text-[13px] sm:text-sm text-amber-950/80 font-bold leading-snug">
+                <p className="text-[13px] sm:text-sm text-white/90 font-bold leading-snug">
                   {showTranslation
                     ? "Gunakan suaramu untuk melatih pelafalan. Dapatkan panduan instan!"
                     : "Use your voice to practice pronunciation. Receive instant guidance!"}
@@ -271,15 +274,15 @@ export function MenuDrawer({
             </div>
 
             {/* CHALLENGE QUIZZES */}
-            <div className="bg-[#fffdf8] rounded-2xl p-4 border-2 border-amber-100 shadow-sm flex items-start gap-4 transition-transform hover:-translate-y-1">
+            <div className="bg-[#0a6f99] rounded-xl p-4 border-2 border-amber-200 shadow-inner drop-shadow-md flex items-start gap-4 transition-transform hover:-translate-y-1">
               <div className="bg-yellow-100 p-3 rounded-2xl shrink-0">
                 <Gamepad2 className="h-6 w-6 text-yellow-700" />
               </div>
               <div>
-                <h4 className="font-[Coiny] text-amber-900 tracking-wide mb-1 uppercase text-sm">
+                <h4 className="font-[Coiny] text-amber-100 text-shadow-md tracking-wide mb-1 uppercase text-sm">
                   {showTranslation ? "Kuis Tantangan" : "Challenge Quizzes"}
                 </h4>
-                <p className="text-[13px] sm:text-sm text-amber-950/80 font-bold leading-snug">
+                <p className="text-[13px] sm:text-sm text-white/90 font-bold leading-snug">
                   {showTranslation
                     ? "Uji pengetahuanmu dengan tantangan mencocokkan dan teka-teki kata!"
                     : "Test your knowledge with matching challenges and word puzzles!"}
@@ -288,17 +291,17 @@ export function MenuDrawer({
             </div>
 
             {/* TREASURES & HONORS */}
-            <div className="bg-[#fffdf8] rounded-2xl p-4 border-2 border-amber-100 shadow-sm flex items-start gap-4 transition-transform hover:-translate-y-1">
+            <div className="bg-[#0a6f99] rounded-xl p-4 border-2 border-amber-200 shadow-inner drop-shadow-md flex items-start gap-4 transition-transform hover:-translate-y-1">
               <div className="bg-orange-100 p-3 rounded-2xl shrink-0">
                 <Award className="h-6 w-6 text-orange-700" />
               </div>
               <div>
-                <h4 className="font-[Coiny] text-amber-900 tracking-wide mb-1 uppercase text-sm">
+                <h4 className="font-[Coiny] text-amber-100 text-shadow-md tracking-wide mb-1 uppercase text-sm">
                   {showTranslation
                     ? "Harta & Kehormatan"
                     : "Treasures & Honors"}
                 </h4>
-                <p className="text-[13px] sm:text-sm text-amber-950/80 font-bold leading-snug">
+                <p className="text-[13px] sm:text-sm text-white/90 font-bold leading-snug">
                   {showTranslation
                     ? "Dapatkan harta karun dan lacak penemuanmu saat kamu menyelesaikan ekspedisi."
                     : "Earn treasures and track your discoveries as you complete expeditions."}
@@ -628,7 +631,7 @@ export function MenuDrawer({
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 220 }}
               // 🔮 UBAH DI SINI: w-full sm:w-[420px] diganti menjadi w-[85vw] max-w-[420px]
-              className="fixed top-0 right-0 h-full w-[85vw] max-w-[420px] bg-[#faf6f1] shadow-2xl border-l-4 border-amber-900/20 z-[101] overflow-y-auto overscroll-contain touch-pan-y"
+              className="fixed top-0 right-0 h-full w-[85vw] max-w-[420px] bg-[#d4b896] shadow-2xl border-l-4 border-amber-900/20 z-[101] overflow-y-auto [scrollbar-gutter:stable] overscroll-contain touch-pan-y"
             >
               <div className="p-6">
                 <div className="flex justify-between items-center mb-6 pb-4 border-b-2 border-amber-200">
@@ -640,46 +643,52 @@ export function MenuDrawer({
                         setActiveSection(null);
                       }}
                       variant="ghost"
-                      className="font-[Coiny] text-lg text-amber-800 p-0 hover:bg-transparent flex items-center gap-2"
+                      className="font-[Coiny] text-lg text-amber-950 p-0 hover:bg-transparent flex items-center gap-2 pt-1"
                     >
-                      <ArrowLeft className="h-5 w-5" />{" "}
+                      <ArrowLeft className="h-6 w-6 stroke-[4]" />{" "}
                       {showTranslation ? "Kembali ke Menu" : "Back to Menu"}
                     </Button>
                   ) : (
                     <div className="flex items-center gap-3">
-                      <h2 className="font-[Coiny] text-2xl text-amber-900 flex items-center gap-2">
+                      <h2 className="font-[Coiny] text-2xl text-amber-950 flex items-center gap-2 pt-1">
                         <img
                           src={fielaLogo}
                           alt="Logo FIELA"
                           className="h-8 w-auto object-contain drop-shadow-sm"
                         />
-                        FIELA Menu
+                        Menu
                       </h2>
                       {/* 🔍 TOMBOL DWIBAHASA LOKAL */}
                       <motion.button
                         onClick={toggleTranslation}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        className="flex items-center justify-center w-7 h-7 rounded-full border border-amber-200 shadow-sm bg-white overflow-hidden transition-colors hover:bg-amber-50 shrink-0"
+                        aria-label={languageSwitchLabel}
+                        title={languageSwitchLabel}
+                        className="flex items-center justify-center gap-1.5 h-7 min-w-7 px-1.5 rounded-full border border-amber-200 shadow-md bg-white transition-colors hover:bg-amber-50 shrink-0"
                       >
                         <img
-                          src={showTranslation ? flagId : flagEn}
+                          src={showTranslation ? flagEn : flagId}
                           alt={
                             showTranslation
-                              ? "Bendera Indonesia"
-                              : "English Flag"
+                              ? "English flag"
+                              : "Bendera Indonesia"
                           }
-                          className="w-full h-full object-cover"
+                          title={languageSwitchLabel}
+                          className="h-5 w-5 rounded-full object-cover"
                         />
+                        <span className="text-[10px] font-bold text-amber-900">
+                          {showTranslation ? "EN" : "ID"}
+                        </span>
                       </motion.button>
                     </div>
                   )}
                   <Button
                     onClick={closeDrawer}
                     variant="ghost"
-                    className="rounded-full p-2 h-10 w-10 text-amber-900 hover:bg-amber-200/50 shrink-0"
+                    className="rounded-full p-2 h-10 w-10 border-2 border-amber-200 text-bold text-amber-950 shadow-md shrink-0 transition-transform hover:bg-red-600 hover:text-white hover:border-red-800 hover:rotate-90 hover:scale-115 active:scale-100 hover:animate-ease-out"
                   >
-                    <X className="h-6 w-6" />
+                    <X className="h-8 w-8 stroke-[3.5]" />
                   </Button>
                 </div>
 
@@ -766,8 +775,8 @@ export function MenuDrawer({
                         <div className="flex flex-1 flex-col items-start sm:flex-row sm:items-center">
                           <span>
                             {showTranslation
-                              ? "Akses Guru / Pendamping"
-                              : "Teacher / Companion Access"}
+                              ? "Akses Guru/Pendamping"
+                              : "Teacher/Companion Access"}
                           </span>
                           {isTeacher && (
                             <span className="text-xs text-emerald-700 sm:pt-1 sm:ml-auto">
@@ -807,12 +816,12 @@ export function MenuDrawer({
                             : "Full Screen"}
                       </Button>
 
-                      <div className="bg-amber-100/60 p-4 rounded-xl border-2 border-amber-200/60 shadow-inner mt-6">
+                      <div className="bg-[#0a6f99] p-4 rounded-xl border-2 border-amber-200 shadow-inner drop-shadow-md mt-6">
                         {/* 🔮 UBAH: Dari flex-row (justify-between) menjadi flex-col dengan jarak gap-3 */}
                         <div className="flex flex-col gap-3">
-                          <span className="font-[Nunito] font-bold text-amber-950 text-sm flex items-center gap-2">
+                          <span className="font-[Nunito] font-bold text-white text-sm text-shadow-md flex items-center gap-2">
                             {/* 🔮 Tambahan shrink-0 pada ikon agar tidak ikut menyusut jika layarnya sangat kecil */}
-                            <Music className="h-4 w-4 text-amber-700 shrink-0" />
+                            <Music className="h-4 w-4 text-amber-200 text-shadow-md shrink-0" />
                             {showTranslation
                               ? "Musik Latar Samudra"
                               : "Ocean Background Music"}
@@ -822,7 +831,7 @@ export function MenuDrawer({
                             onClick={toggleBgm}
                             variant={isMuted ? "outline" : "default"}
                             // 🔮 UBAH: Tambahkan w-full agar tombol membentang penuh di bawah teks
-                            className={`w-full rounded-full px-5 h-10 font-[Coiny] text-xs sm:text-sm transition-colors shadow-sm ${!isMuted ? "bg-amber-700 hover:bg-amber-800 text-white" : "text-amber-700 border-amber-700 hover:bg-amber-100"}`}
+                            className={`w-full rounded-full px-5 h-10 font-[Coiny] text-xs sm:text-sm drop-shadow-md border-2 border-amber-200/90 ${!isMuted ? "bg-amber-700 hover:bg-amber-800 text-white" : "bg-amber-100 text-amber-700 border-amber-700 hover:bg-amber-200"}`}
                           >
                             {isMuted ? (
                               <VolumeX className="h-4 w-4 mr-2" />
@@ -850,10 +859,16 @@ export function MenuDrawer({
                     >
                       <h3 className="font-[Coiny] text-xl text-amber-900 mb-4 border-b pb-2">
                         {showTranslation
-                          ? menuItems.find((m) => m.id === activeSection)
-                              ?.idLabel
-                          : menuItems.find((m) => m.id === activeSection)
-                              ?.enLabel}
+                          ? (menuItems.find((m) => m.id === activeSection)
+                              ?.idLabel ??
+                            (activeSection === contactItem.id
+                              ? contactItem.idLabel
+                              : ""))
+                          : (menuItems.find((m) => m.id === activeSection)
+                              ?.enLabel ??
+                            (activeSection === contactItem.id
+                              ? contactItem.enLabel
+                              : ""))}
                       </h3>
                       {renderSectionContent()}
                     </motion.div>

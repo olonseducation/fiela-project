@@ -1,13 +1,14 @@
-import { useState, useEffect, type JSX } from 'react';
+import { useState, useEffect, useRef, type JSX } from 'react';
 import type { StoryScene as StorySceneType, VocabularyWord } from '../types';
 import { Button } from './ui/button';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronRight, ChevronLeft, Volume2, Pause, Home, Flag } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { ChevronRight, ChevronLeft, Volume2, Pause, Home, Flag, Lightbulb, LoaderCircle } from 'lucide-react';
 import { DictionaryPopup } from './DictionaryPopup';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { soundEffects } from '../utils/soundEffects';
 import { voiceSettings } from '../utils/voiceSettings';
 import { customAudioManager } from '../utils/customAudio';
+import atlasExplaining from '../imports/atlas-menjelaskan.webp';
 import flagId from '../imports/id.webp';
 import flagEn from '../imports/en.webp';
 
@@ -19,22 +20,36 @@ interface StorySceneProps {
   onGoHome: () => void;
 }
 
+const getStorySceneImageUrl = (unitId: number, sceneNumber: number) =>
+  `https://cdn.jsdelivr.net/gh/olonsgallery/fiela-repository@main/images/unit${unitId}/scene${sceneNumber}.webp`;
+
 export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHome }: StorySceneProps) {
+  const reduceMotion = useReducedMotion();
   const [currentScene, setCurrentScene] = useState(0);
   const [selectedWord, setSelectedWord] = useState<VocabularyWord | null>(null);
   const [isDictionaryOpen, setIsDictionaryOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [audioHintForScene, setAudioHintForScene] = useState<string | null>(null);
+  const audioHintedScenes = useRef(new Set<string>());
+  const [sceneImageStatus, setSceneImageStatus] = useState<{
+    key: string;
+    status: 'loaded' | 'error';
+  } | null>(null);
   
   // 🔮 SAKELAR KACAMATA SIHIR TERJEMAHAN
   const [showTranslation, setShowTranslation] = useState(false);
 
   const scene = scenes[currentScene];
+  const audioHintKey = `${unitId}:${currentScene}`;
+  const sceneImageKey = `${unitId}:${currentScene}`;
+  const currentImageStatus =
+    sceneImageStatus?.key === sceneImageKey ? sceneImageStatus.status : 'loading';
 
   useEffect(() => {
     const interval = setInterval(() => {
       const playing = (voiceSettings?.isPlayingText(scene.text) || false) || 
-                      (unitId && scene.id && customAudioManager?.isPlaying()) || false;
+                      (unitId && scene.id && customAudioManager.isPlayingScene(unitId, scene.id)) || false;
       setIsPlaying(playing);
     }, 100);
     return () => clearInterval(interval);
@@ -45,6 +60,49 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
     setShowTranslation(false);
   }, [currentScene]);
 
+  useEffect(() => {
+    if (isPlaying) {
+      audioHintedScenes.current.add(audioHintKey);
+      return;
+    }
+
+    if (
+      currentScene >= 3 ||
+      currentImageStatus !== 'loaded' ||
+      isPaused ||
+      showTranslation ||
+      audioHintedScenes.current.has(audioHintKey)
+    ) {
+      return;
+    }
+
+    const hintedScene = audioHintKey;
+    let hideTimeout: number | undefined;
+    const showTimeout = window.setTimeout(() => {
+      audioHintedScenes.current.add(hintedScene);
+      setAudioHintForScene(hintedScene);
+      hideTimeout = window.setTimeout(() => {
+        setAudioHintForScene((visibleScene) =>
+          visibleScene === hintedScene ? null : visibleScene,
+        );
+      }, 5000);
+    }, 900);
+
+    return () => {
+      window.clearTimeout(showTimeout);
+      if (hideTimeout !== undefined) window.clearTimeout(hideTimeout);
+    };
+  }, [audioHintKey, currentImageStatus, currentScene, isPaused, isPlaying, showTranslation]);
+
+  useEffect(() => {
+    if (currentImageStatus !== 'loaded' || currentScene + 1 >= scenes.length) return;
+
+    const nextSceneImage = new Image();
+    nextSceneImage.fetchPriority = 'low';
+    nextSceneImage.decoding = 'async';
+    nextSceneImage.src = getStorySceneImageUrl(unitId, currentScene + 2);
+  }, [currentImageStatus, currentScene, scenes.length, unitId]);
+
   const stopAllAudio = () => {
     voiceSettings.pause();
     if (voiceSettings.stop) voiceSettings.stop();
@@ -54,6 +112,9 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
   };
 
   const speakText = (text: string) => {
+    audioHintedScenes.current.add(audioHintKey);
+    setAudioHintForScene(null);
+
     if (isPlaying) {
       voiceSettings.pause();
       if (customAudioManager.pause) customAudioManager.pause();
@@ -158,6 +219,9 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
     if(isPlaying) stopAllAudio();
     setShowTranslation(!showTranslation);
   };
+  const languageSwitchLabel = showTranslation
+    ? "Ganti bahasa ke Inggris"
+    : "Switch language to Indonesian";
 
   const nextScene = () => {
     stopAllAudio();
@@ -269,7 +333,10 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
             </Button>
           </motion.div>
 
-          <div className="w-full flex-1 min-w-0 max-w-5xl relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[21/9] bg-gradient-to-br from-amber-50 to-amber-100 rounded-2xl sm:rounded-3xl shadow-2xl shadow-sky-900/15 border-4 border-white overflow-hidden shrink-0">
+          <div
+            aria-busy={currentImageStatus === 'loading'}
+            className="w-full flex-1 min-w-0 max-w-5xl relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[21/9] bg-gradient-to-br from-amber-50 to-amber-100 rounded-2xl sm:rounded-3xl shadow-2xl shadow-sky-900/15 border-4 border-white overflow-hidden shrink-0"
+          >
             <div
               className="absolute inset-0 opacity-[0.08] pointer-events-none z-10"
               style={{
@@ -279,7 +346,7 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
 
             <AnimatePresence mode="wait">
               <motion.div
-                key={currentScene}
+                key={sceneImageKey}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -288,16 +355,91 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
               >
                 <ImageWithFallback
                   /* 🔮 JALUR BARU: Menggunakan jsDelivr CDN dan berakhiran .webp */
-                  src={`https://cdn.jsdelivr.net/gh/olonsgallery/fiela-repository@main/images/unit${unitId}/scene${currentScene + 1}.webp`}
+                  src={getStorySceneImageUrl(unitId, currentScene + 1)}
                   alt={`Story Unit ${unitId} Scene ${currentScene + 1}`}
                   className="w-full h-full object-cover"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  onLoad={() => setSceneImageStatus({ key: sceneImageKey, status: 'loaded' })}
+                  onError={() => setSceneImageStatus({ key: sceneImageKey, status: 'error' })}
                 />
               </motion.div>
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {currentImageStatus === 'loading' && (
+                <motion.div
+                  key={`loading-${sceneImageKey}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-sky-100 via-amber-50 to-amber-100 text-amber-900"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }}
+                    aria-hidden="true"
+                  >
+                    <LoaderCircle className="h-10 w-10 text-sky-700" />
+                  </motion.div>
+                  <span className="rounded-full bg-white/80 px-4 py-2 text-sm font-bold shadow-sm">
+                    {showTranslation ? 'Memuat gambar cerita...' : 'Loading story image...'}
+                  </span>
+                </motion.div>
+              )}
             </AnimatePresence>
             
             {/* KONTROL AUDIO (Hanya Tampil Jika Mode Inggris) */}
             <div className={`absolute top-4 right-4 z-20 transition-opacity duration-300 ${showTranslation ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
               <div className="relative">
+                <AnimatePresence>
+                  {audioHintForScene === audioHintKey &&
+                    currentScene < 3 &&
+                    !isPlaying &&
+                    !isPaused &&
+                    !showTranslation && (
+                      <motion.div
+                        key={audioHintKey}
+                        initial={
+                          reduceMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, y: -8, scale: 0.9 }
+                        }
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={
+                          reduceMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, y: -5, scale: 0.94 }
+                        }
+                        transition={
+                          reduceMotion
+                            ? { duration: 0.15 }
+                            : {
+                                type: 'spring',
+                                stiffness: 460,
+                                damping: 20,
+                                mass: 0.7,
+                              }
+                        }
+                        role="status"
+                        className="story-audio-hint absolute right-0 top-full z-30 mt-3 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-amber-500 bg-amber-50 p-2.5 text-amber-950 shadow-xl"
+                      >
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={atlasExplaining}
+                            alt=""
+                            className="h-12 w-12 shrink-0 object-contain drop-shadow-sm"
+                          />
+                          <p className="min-w-0 text-[11px] font-bold leading-snug sm:text-xs">
+                            Tap the speaker icon to listen to this story.
+                          </p>
+                        </div>
+                      </motion.div>
+                    )}
+                </AnimatePresence>
                 {isPlaying && (
                   <>
                     <motion.div 
@@ -327,6 +469,15 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
                   <Button
                     variant="ghost"
                     onClick={() => speakText(scene.text)}
+                    aria-label={
+                      isPlaying
+                        ? showTranslation
+                          ? "Jeda audio cerita"
+                          : "Pause story audio"
+                        : showTranslation
+                          ? "Putar audio cerita"
+                          : "Play story audio"
+                    }
                     className={`rounded-full h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 p-0 shadow-xl border-4 transition-all duration-300 ${
                       isPlaying 
                       ? 'bg-amber-400 text-amber-950 border-white scale-110' 
@@ -376,19 +527,21 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
                 onClick={toggleTranslation}
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
+                aria-label={languageSwitchLabel}
+                title={languageSwitchLabel}
                 className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border-2 shadow-md bg-white border-indigo-200 hover:bg-indigo-50 transition-colors font-[Fredoka] font-bold text-xs sm:text-sm"
             >
               <div className="w-5 h-5 flex items-center justify-center overflow-hidden rounded-full border border-gray-200">
                 <img 
-                  src={showTranslation ? flagId : flagEn}
-                  alt={showTranslation ? "Bendera Indonesia" : "English Flag"}
+                  src={showTranslation ? flagEn : flagId}
+                  alt={showTranslation ? "English flag" : "Bendera Indonesia"}
+                  title={languageSwitchLabel}
                   className="w-full h-full object-cover"
                 />
               </div>
               
-              {/* Teks label tetap kita sembunyikan di HP agar tidak terlalu lebar, tapi tampil di desktop */}
-              <span className="text-indigo-900 hidden sm:inline">
-                {showTranslation ? "ID" : "EN"}
+              <span className="text-indigo-900">
+                {showTranslation ? "EN" : "ID"}
               </span>
               </motion.button>
             </div>
@@ -491,7 +644,13 @@ export function StoryScene({ scenes, vocabulary, onComplete, unitId = 1, onGoHom
           transition={{ delay: 0.4 }}
           className="text-center mt-4 sm:mt-5 md:flex items-center justify-center gap-3 text-amber-900/80 font-[Nunito] italic font-bold text-sm sm:text-base lg:text-lg px-4"
         >
-          <span>📖 Click the highlighted words or EN/ID button to discover magic!</span>
+          <span>
+            <Lightbulb
+              aria-hidden="true"
+              className="mr-1 inline h-5 w-5 align-text-bottom fill-amber-200 text-amber-500 drop-shadow-md"
+            />
+            Tap the green words to open the dictionary!
+          </span>
         </motion.div>
       </div>
 

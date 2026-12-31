@@ -5,16 +5,17 @@ const ERROR_IMG_SRC =
 
 export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElement>) {
   const [didError, setDidError] = useState(false)
-  const { src, alt, style, className, ...rest } = props
+  const { src, alt, style, className, onError, ...rest } = props
 
   // TAMBAHAN BARU: Reset status error setiap kali 'src' (link gambar) berubah
   useEffect(() => {
     setDidError(false)
   }, [src])
 
-  const handleError = () => {
+  const handleError: React.ReactEventHandler<HTMLImageElement> = (event) => {
     setDidError(true)
     console.error("Gagal memuat gambar dari:", src) // Pesan ini akan muncul di console browser agar kita tahu link mana yang salah
+    onError?.(event)
   }
 
   return didError ? (
